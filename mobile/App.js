@@ -7,23 +7,11 @@ import { useState } from 'react';
 // Importa os componentes usados para montar e estilizar a tela
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
-// Tarefas de exemplo exibidas quando o aplicativo é aberto
-const tasks = [
-  {
-    id: '1',
-    name: 'Lista de exercícios - funções',
-    subject: 'Matemática',
-    date: 'Hoje',
-    completed: false,
-  },
-  {
-    id: '2',
-    name: 'Revisar capítulo 3',
-    subject: 'Biologia',
-    date: 'Amanhã',
-    completed: false,
-  },
-];
+// Permite acessar a lista de tarefas compartilhada entre as telas do aplicativo
+import { useTasks } from './src/context/TaskContext';
+
+// Permite navegar para outra rota.
+import { Link } from 'expo-router';
 
 // Converte uma data para o formato DD/MM/AAAA usado nas tarefas
 const formatTaskDate = (date) => {
@@ -38,7 +26,7 @@ export default function App() {
   const { width } = useWindowDimensions();
   const isWideScreen = width >= 1024;
   // Dados da lista e do formulário de tarefas
-  const [taskList, setTaskList] = useState(tasks);
+  const { taskList, setTaskList } = useTasks();
   const [showForm, setShowForm] = useState(false);
   const [newTaskName, setNewTaskName] = useState('');
   const [newTaskSubject, setNewTaskSubject] = useState('');
@@ -54,15 +42,9 @@ export default function App() {
 
   const calendarYear = calendarMonth.getFullYear();
   const calendarMonthIndex = calendarMonth.getMonth();
-  const calendarStartDay = new Date(
-    calendarYear,
-    calendarMonthIndex,
-    1
-  ).getDay();
+  const calendarStartDay = new Date(calendarYear, calendarMonthIndex, 1).getDay();
   // Gera seis semanas, incluindo dias do mês anterior e do próximo
-  const calendarDays = Array.from({ length: 42 }, (_, index) =>
-    new Date(calendarYear, calendarMonthIndex, index - calendarStartDay + 1)
-  );
+  const calendarDays = Array.from({ length: 42 }, (_, index) => new Date(calendarYear, calendarMonthIndex, index - calendarStartDay + 1));
 
   // Salva uma tarefa nova ou atualiza a tarefa que está sendo editada
   const handleAddTask = () => {
@@ -104,8 +86,7 @@ export default function App() {
 
   // Remove uma tarefa da lista
   const handleDeleteTask = (taskId) => {
-    setTaskList((currentTasks) =>
-      currentTasks.filter((task) => task.id !== taskId)
+    setTaskList((currentTasks) => currentTasks.filter((task) => task.id !== taskId)
     );
   };
 
@@ -197,12 +178,11 @@ export default function App() {
                   Adicione uma tarefa para começar.
                 </Text>
               </View>
+
             ) : (
               subjectList.map((subject) => {
                 // Conta as tarefas desta matéria que ainda estão pendentes
-                const pendingCount = taskList.filter(
-                  (task) => task.subject === subject && !task.completed
-                ).length;
+                const pendingCount = taskList.filter((task) => task.subject === subject && !task.completed).length;
 
                 return (
                   <View key={subject} style={styles.subjectCard}>
@@ -212,11 +192,24 @@ export default function App() {
                 );
               })
             )}
+            {/* Abre a tela com a lista de matérias. */}
+            <Link href="/materias" asChild>
+              <Pressable style={styles.formButton}>
+                <Text style={styles.formButtonText}>Ver matérias</Text>
+              </Pressable>
+            </Link>
           </View>
           <View style={[styles.tasksColumn, isWideScreen && styles.tasksColumnWide]}>
 
             {/* Título da lista de tarefas */}
             <Text style={styles.sectionTitle}>Próximas tarefas</Text>
+
+            {/* Abre a tela dedicada de tarefas. */}
+            <Link href="/tarefas" asChild>
+              <Pressable style={styles.formButton}>
+                <Text style={styles.formButtonText}>Ver todas as tarefas</Text>
+              </Pressable>
+            </Link>
 
             {/* Botão para abrir ou fechar o formulário */}
             <Pressable
@@ -929,3 +922,6 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-start',
   },
 });
+
+
+
