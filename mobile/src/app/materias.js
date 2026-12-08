@@ -1,8 +1,11 @@
 // Link cria uma navegação para outra rota do aplicativo.
 import { Link } from 'expo-router';
 
+// Guarda o estado local do formulário de cadastro.
+import { useState } from 'react';
+
 // Componentes visuais e de interação do React Native.
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 // Hook que dá acesso à lista de tarefas compartilhada.
 import { useTasks } from '../context/TaskContext';
@@ -16,8 +19,39 @@ export default function MateriasScreen() {
     const { taskList } = useTasks();
 
     // Lê as matérias que o SubjectProvider compartilha com as telas.
-    const { subjectList } = useSubjects();
-    
+    const { subjectList, setSubjectList } = useSubjects();
+
+    // Guarda o texto digitado e uma mensagem de validação.
+    const [newSubjectName, setNewSubjectName] = useState('');
+    const [subjectError, setSubjectError] = useState('');
+
+    // Valida o nome e adiciona a matéria ao contexto compartilhado.
+    const handleAddSubject = () => {
+        const name = newSubjectName.trim();
+
+        if (!name) {
+            setSubjectError('Digite o nome da matéria.');
+            return;
+        }
+
+        const alreadyExists = subjectList.some(
+            (subject) => subject.name.toLowerCase() === name.toLowerCase()
+        );
+
+        if (alreadyExists) {
+            setSubjectError('Essa matéria já está cadastrada.');
+            return;
+        }
+
+        setSubjectList((currentSubjects) => [
+            ...currentSubjects,
+            { id: String(Date.now()), name, notes: '' },
+        ]);
+
+        setNewSubjectName('');
+        setSubjectError('');
+    };
+
     // ScrollView permite rolar a tela se o conteúdo for maior que o celular.
     // contentContainerStyle aplica os estilos ao conteúdo rolável.
     return (
@@ -33,6 +67,25 @@ export default function MateriasScreen() {
                 <Text style={styles.subtitle}>
                     Matérias cadastradas no seu planejamento.
                 </Text>
+
+                {/* Formulário para cadastrar uma nova matéria. */}
+                <View style={styles.form}>
+                    <TextInput
+                        style={styles.input}
+                        value={newSubjectName}
+                        onChangeText={setNewSubjectName}
+                        placeholder="Nome da matéria"
+                        accessibilityLabel="Nome da matéria"
+                    />
+
+                    {subjectError ? (
+                        <Text style={styles.errorText}>{subjectError}</Text>
+                    ) : null}
+
+                    <Pressable style={styles.addButton} onPress={handleAddSubject}>
+                        <Text style={styles.addButtonText}>Adicionar matéria</Text>
+                    </Pressable>
+                </View>
 
                 {/* Se não houver matérias, mostra uma mensagem vazia. */}
                 {subjectList.length === 0 ? (
@@ -118,6 +171,43 @@ const styles = StyleSheet.create({
         fontSize: 14,
         marginTop: 6,
         marginBottom: 20,
+    },
+
+    // Agrupa o campo, o aviso de validação e o botão de cadastro.
+    form: {
+        marginBottom: 20,
+    },
+
+    // Aparência do campo onde o usuário digita o nome da matéria.
+    input: {
+        backgroundColor: '#FFFFFF',
+        borderWidth: 1,
+        borderColor: '#DCE4DC',
+        borderRadius: 12,
+        padding: 14,
+        marginBottom: 8,
+    },
+
+    // Destaca mensagens de validação.
+    errorText: {
+        color: '#B42318',
+        fontSize: 13,
+        marginBottom: 8,
+    },
+
+    // Aparência e área de toque do botão de cadastro.
+    addButton: {
+        backgroundColor: '#466C52',
+        borderRadius: 12,
+        padding: 14,
+        alignItems: 'center',
+    },
+
+    // Estilo do texto dentro do botão de cadastro.
+    addButtonText: {
+        color: '#FFFFFF',
+        fontSize: 16,
+        fontWeight: '700',
     },
 
     // Aparência do cartão de cada matéria.
